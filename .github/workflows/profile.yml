@@ -1,0 +1,34 @@
+name: Update animated contribution visuals
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/profile.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download visualizer scripts
+        run: |
+          mkdir -p scripts profile
+          curl -fsSL https://raw.githubusercontent.com/Yadavbalbir/sudoengineer-resources/main/github-profile/github-profile-alive/files/scripts/city.py -o scripts/city.py
+          curl -fsSL https://raw.githubusercontent.com/Yadavbalbir/sudoengineer-resources/main/github-profile/github-profile-alive/files/scripts/fish.py -o scripts/fish.py
+      - name: Draw animated 3D city
+        run: python3 scripts/city.py "$GITHUB_REPOSITORY_OWNER" profile/city-3d.svg --accent "#d7ff3c"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Draw animated fish tank
+        run: python3 scripts/fish.py "$GITHUB_REPOSITORY_OWNER" profile/fish.svg --accent "#d7ff3c"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit visuals
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add profile/*.svg
+          git commit -m "Update animated contribution visuals" || exit 0
+          git push
